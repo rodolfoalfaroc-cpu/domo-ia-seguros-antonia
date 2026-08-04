@@ -1,0 +1,786 @@
+<title>Antonia — Estrategia de textos WhatsApp</title>
+<style>
+  :root{
+    --paper:#F6F8F6; --surface:#FFFFFF; --surface-2:#EDF1EE; --surface-3:#E4EAE6;
+    --ink:#14201D; --ink-2:#4A5A55; --ink-3:#7C8C86;
+    --line:#DCE4E0; --line-2:#C7D3CD;
+    --accent:#0B6E5F; --accent-soft:#E1EFEA; --accent-ink:#0B6E5F;
+    --sA:#0B6E5F; --sA-soft:#E1EFEA;
+    --sB:#8F5407; --sB-soft:#F6EBD9;
+    --sC:#3B4C97; --sC-soft:#E5E8F6;
+    --bubble-out:#DCF3E5; --bubble-out-ink:#12261D;
+    --bubble-in:#EFF2F0; --bubble-in-ink:#1A2422;
+    --warn:#9A3412; --warn-soft:#FBEAE2;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    --maxw:74ch;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#0D1412; --surface:#141D1A; --surface-2:#1B2622; --surface-3:#22302B;
+      --ink:#E7EDEA; --ink-2:#A3B2AC; --ink-3:#77867F;
+      --line:#25322D; --line-2:#31413A;
+      --accent:#4FBFA5; --accent-soft:#0F2C27; --accent-ink:#6FD3BB;
+      --sA:#4FBFA5; --sA-soft:#0F2C27;
+      --sB:#D79A3E; --sB-soft:#2E2312;
+      --sC:#8B99E6; --sC-soft:#1A1F38;
+      --bubble-out:#123A2C; --bubble-out-ink:#DDF0E6;
+      --bubble-in:#212C29; --bubble-in-ink:#DDE5E2;
+      --warn:#E8A187; --warn-soft:#2E1A12;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#0D1412; --surface:#141D1A; --surface-2:#1B2622; --surface-3:#22302B;
+    --ink:#E7EDEA; --ink-2:#A3B2AC; --ink-3:#77867F;
+    --line:#25322D; --line-2:#31413A;
+    --accent:#4FBFA5; --accent-soft:#0F2C27; --accent-ink:#6FD3BB;
+    --sA:#4FBFA5; --sA-soft:#0F2C27;
+    --sB:#D79A3E; --sB-soft:#2E2312;
+    --sC:#8B99E6; --sC-soft:#1A1F38;
+    --bubble-out:#123A2C; --bubble-out-ink:#DDF0E6;
+    --bubble-in:#212C29; --bubble-in-ink:#DDE5E2;
+    --warn:#E8A187; --warn-soft:#2E1A12;
+  }
+  :root[data-theme="light"]{
+    --paper:#F6F8F6; --surface:#FFFFFF; --surface-2:#EDF1EE; --surface-3:#E4EAE6;
+    --ink:#14201D; --ink-2:#4A5A55; --ink-3:#7C8C86;
+    --line:#DCE4E0; --line-2:#C7D3CD;
+    --accent:#0B6E5F; --accent-soft:#E1EFEA; --accent-ink:#0B6E5F;
+    --sA:#0B6E5F; --sA-soft:#E1EFEA;
+    --sB:#8F5407; --sB-soft:#F6EBD9;
+    --sC:#3B4C97; --sC-soft:#E5E8F6;
+    --bubble-out:#DCF3E5; --bubble-out-ink:#12261D;
+    --bubble-in:#EFF2F0; --bubble-in-ink:#1A2422;
+    --warn:#9A3412; --warn-soft:#FBEAE2;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:var(--sans); font-size:17px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px; margin:0 auto; padding:0 clamp(1rem,4vw,2.5rem) 6rem;}
+  .col{max-width:var(--maxw);}
+
+  h1,h2,h3,h4{font-family:var(--serif); font-weight:600; text-wrap:balance; line-height:1.15; margin:0;}
+  h1{font-size:clamp(2.1rem,5vw,3rem); letter-spacing:-.015em;}
+  h2{font-size:clamp(1.6rem,3.6vw,2.1rem); letter-spacing:-.01em;}
+  h3{font-size:1.22rem;}
+  h4{font-size:1.02rem; font-family:var(--sans); font-weight:650;}
+  p{margin:0;}
+  a{color:var(--accent-ink);}
+  strong{font-weight:650;}
+  code,.mono{font-family:var(--mono); font-size:.88em;}
+  code{background:var(--surface-2); padding:.1em .35em; border-radius:3px; color:var(--ink-2);}
+
+  .eyebrow{
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--ink-3);
+  }
+  .lede{font-size:1.12rem; color:var(--ink-2); line-height:1.62;}
+
+  /* ---------- header ---------- */
+  header.masthead{
+    border-bottom:1px solid var(--line);
+    padding:clamp(3rem,8vw,5.5rem) 0 2.5rem;
+    display:flex; flex-direction:column; gap:1.4rem;
+  }
+  .masthead .col{display:flex; flex-direction:column; gap:1.1rem;}
+  .kicker-row{display:flex; flex-wrap:wrap; gap:.5rem 1.2rem; align-items:baseline;}
+  .facts{
+    display:flex; flex-wrap:wrap; gap:0 2.2rem; row-gap:.9rem;
+    padding-top:.6rem; border-top:1px solid var(--line); margin-top:.4rem;
+  }
+  .fact{display:flex; flex-direction:column; gap:.15rem;}
+  .fact dt{font-family:var(--mono); font-size:.68rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3);}
+  .fact dd{margin:0; font-size:.95rem; font-weight:600;}
+
+  nav.jump{
+    position:sticky; top:0; z-index:20; background:var(--paper);
+    border-bottom:1px solid var(--line);
+    display:flex; gap:1.4rem; overflow-x:auto; padding:.75rem 0;
+    font-size:.85rem;
+  }
+  nav.jump a{
+    color:var(--ink-2); text-decoration:none; white-space:nowrap;
+    border-bottom:2px solid transparent; padding-bottom:.15rem;
+  }
+  nav.jump a:hover,nav.jump a:focus-visible{color:var(--ink); border-bottom-color:var(--accent);}
+
+  section{padding-top:clamp(3rem,6vw,4.5rem);}
+  .sec-head{display:flex; flex-direction:column; gap:.7rem; margin-bottom:1.8rem;}
+
+  /* ---------- generic blocks ---------- */
+  .stack{display:flex; flex-direction:column; gap:1.1rem;}
+  .stack-lg{display:flex; flex-direction:column; gap:2rem;}
+  .rule{height:1px; background:var(--line); border:0; margin:0;}
+
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1rem;}
+  .card{
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:4px; padding:1.1rem 1.2rem;
+    display:flex; flex-direction:column; gap:.45rem;
+  }
+  .card h4{font-size:.98rem;}
+  .card p{font-size:.92rem; color:var(--ink-2);}
+
+  ul.tight,ol.tight{margin:0; padding-left:1.15rem; display:flex; flex-direction:column; gap:.5rem;}
+  ul.tight li,ol.tight li{padding-left:.15rem;}
+  ul.tight::marker{color:var(--ink-3);}
+
+  .callout{
+    border-left:3px solid var(--accent); background:var(--accent-soft);
+    padding:.95rem 1.15rem; border-radius:0 4px 4px 0;
+    display:flex; flex-direction:column; gap:.4rem; font-size:.94rem;
+  }
+  .callout.warn{border-left-color:var(--warn); background:var(--warn-soft);}
+  .callout .eyebrow{color:inherit; opacity:.72;}
+
+  /* ---------- proposal identity ---------- */
+  .prop{--s:var(--accent); --s-soft:var(--accent-soft);}
+  .prop[data-s="a"]{--s:var(--sA); --s-soft:var(--sA-soft);}
+  .prop[data-s="b"]{--s:var(--sB); --s-soft:var(--sB-soft);}
+  .prop[data-s="c"]{--s:var(--sC); --s-soft:var(--sC-soft);}
+
+  .prop-head{
+    border-top:3px solid var(--s); padding-top:1.3rem;
+    display:flex; flex-direction:column; gap:.8rem; margin-bottom:2rem;
+  }
+  .prop-tag{
+    font-family:var(--mono); font-size:.72rem; letter-spacing:.13em;
+    text-transform:uppercase; color:var(--s); font-weight:600;
+  }
+  .prop-head h2{max-width:20ch;}
+  .prop-meta{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:1rem; margin-top:.5rem; padding-top:1rem; border-top:1px solid var(--line);
+  }
+  .prop-meta div{display:flex; flex-direction:column; gap:.2rem;}
+  .prop-meta dt{font-family:var(--mono); font-size:.68rem; letter-spacing:.11em; text-transform:uppercase; color:var(--ink-3);}
+  .prop-meta dd{margin:0; font-size:.92rem; color:var(--ink-2);}
+
+  /* ---------- turns ---------- */
+  .turn{
+    display:grid; grid-template-columns:minmax(0,1fr); gap:1.4rem;
+    padding:1.8rem 0; border-top:1px solid var(--line);
+  }
+  @media (min-width:920px){
+    .turn{grid-template-columns:minmax(320px,440px) minmax(0,1fr); gap:2.6rem;}
+  }
+  .turn-label{
+    grid-column:1/-1; display:flex; align-items:baseline; gap:.7rem; margin-bottom:-.4rem;
+  }
+  .turn-num{
+    font-family:var(--mono); font-size:.72rem; font-weight:600; letter-spacing:.1em;
+    color:var(--s); border:1px solid var(--s); border-radius:2px;
+    padding:.1rem .4rem; flex:none;
+  }
+  .turn-label h3{font-size:1.08rem; font-family:var(--sans); font-weight:650;}
+
+  /* ---------- chat ---------- */
+  .chat{
+    background:var(--surface-2); border:1px solid var(--line);
+    border-radius:6px; padding:.9rem .8rem;
+    display:flex; flex-direction:column; gap:.4rem;
+  }
+  .msg{
+    max-width:88%; padding:.55rem .7rem .4rem; border-radius:8px;
+    font-size:.925rem; line-height:1.5; white-space:pre-line;
+    position:relative; box-shadow:0 1px 1px rgba(0,0,0,.06);
+  }
+  .msg.out{align-self:flex-end; background:var(--bubble-out); color:var(--bubble-out-ink); border-top-right-radius:2px;}
+  .msg.in{align-self:flex-start; background:var(--bubble-in); color:var(--bubble-in-ink); border-top-left-radius:2px;}
+  .msg .t{
+    display:block; font-family:var(--mono); font-size:.63rem; letter-spacing:.03em;
+    opacity:.55; text-align:right; margin-top:.3rem;
+  }
+  .msg.in .t{text-align:left;}
+  .chat-note{
+    font-family:var(--mono); font-size:.68rem; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--ink-3); text-align:center; padding:.2rem 0;
+  }
+
+  .why{display:flex; flex-direction:column; gap:1rem;}
+  .why h4{font-size:.8rem; font-family:var(--mono); font-weight:600; letter-spacing:.11em; text-transform:uppercase; color:var(--ink-3);}
+  .why p,.why li{font-size:.93rem; color:var(--ink-2);}
+  .why-block{display:flex; flex-direction:column; gap:.45rem;}
+
+  .branches{display:flex; flex-direction:column; gap:.55rem;}
+  .branch{
+    display:grid; grid-template-columns:auto minmax(0,1fr); gap:.7rem; align-items:start;
+    font-size:.9rem; color:var(--ink-2);
+  }
+  .branch b{
+    font-family:var(--mono); font-size:.7rem; letter-spacing:.06em; font-weight:600;
+    background:var(--s-soft); color:var(--s); padding:.15rem .45rem; border-radius:2px;
+    white-space:nowrap; margin-top:.12rem;
+  }
+
+  /* ---------- tables ---------- */
+  .tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:4px; background:var(--surface);}
+  table{border-collapse:collapse; width:100%; min-width:640px; font-size:.9rem;}
+  th,td{text-align:left; padding:.7rem .9rem; border-bottom:1px solid var(--line); vertical-align:top;}
+  thead th{
+    font-family:var(--mono); font-size:.68rem; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--ink-3); font-weight:600; background:var(--surface-2); white-space:nowrap;
+  }
+  tbody tr:last-child td{border-bottom:0;}
+  td.num{font-variant-numeric:tabular-nums; white-space:nowrap;}
+  th[scope="row"]{font-weight:600; color:var(--ink);}
+
+  .pill{
+    display:inline-block; font-family:var(--mono); font-size:.68rem; letter-spacing:.06em;
+    padding:.12rem .45rem; border-radius:2px; font-weight:600; white-space:nowrap;
+  }
+  .pill.a{background:var(--sA-soft); color:var(--sA);}
+  .pill.b{background:var(--sB-soft); color:var(--sB);}
+  .pill.c{background:var(--sC-soft); color:var(--sC);}
+
+  footer{
+    margin-top:5rem; padding-top:1.5rem; border-top:1px solid var(--line);
+    font-size:.85rem; color:var(--ink-3); display:flex; flex-direction:column; gap:.4rem;
+  }
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important;}}
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <div class="col">
+    <div class="kicker-row">
+      <span class="eyebrow">DomoIA · Estrategia conversacional</span>
+    </div>
+    <h1>Antonia: tres guiones para convertir leads de Meta en reuniones de asesoría</h1>
+    <p class="lede">Tres arquitecturas de conversación distintas para un mismo agente de WhatsApp, cada una con un máximo de tres turnos antes de proponer agenda. Comparten los principios de la primera sección y se diferencian en la palanca psicológica que usan para pasar de “pedí información” a “tengo hora agendada”.</p>
+    <dl class="facts">
+      <div class="fact"><dt>Agente</dt><dd>Antonia — asistente de {{asesora}}</dd></div>
+      <div class="fact"><dt>Origen del lead</dt><dd>Campañas Meta (CTWA / Lead Ads)</dd></div>
+      <div class="fact"><dt>Objetivo único</dt><dd>Reunión agendada + lead calificado</dd></div>
+      <div class="fact"><dt>Techo de interacciones</dt><dd>3 turnos de Antonia</dd></div>
+    </dl>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Secciones">
+  <a href="#reglas">Reglas del sistema</a>
+  <a href="#p-a">A · Segunda opinión</a>
+  <a href="#p-b">B · Chequeo express</a>
+  <a href="#p-c">C · Cupo y filtro</a>
+  <a href="#comparar">Cuál usar</a>
+  <a href="#test">Plan de prueba</a>
+  <a href="#config">Configuración</a>
+</nav>
+
+<!-- ============ REGLAS ============ -->
+<section id="reglas">
+  <div class="sec-head col">
+    <span class="eyebrow">Base común</span>
+    <h2>Las reglas que rigen las tres propuestas</h2>
+    <p class="lede">Antes de elegir guion, esto se define una sola vez. Cambiar cualquiera de estos puntos altera el rendimiento más que el copy mismo.</p>
+  </div>
+
+  <div class="stack-lg">
+
+    <div class="stack col">
+      <h3>Qué cuenta como “interacción”</h3>
+      <p>Una interacción es <strong>un turno de Antonia</strong>: el bloque de mensajes que envía y luego se queda esperando respuesta. Puede contener dos burbujas seguidas (una de contexto, una de pregunta) y sigue siendo un turno. Con eso, los tres turnos se reparten siempre igual:</p>
+      <div class="cards">
+        <div class="card"><h4>Turno 1 — Enganche + calificación</h4><p>Se presenta, conecta con el anuncio y hace <em>una sola</em> pregunta que separa “ya tiene póliza” de “parte de cero”.</p></div>
+        <div class="card"><h4>Turno 2 — Valor + propuesta de hora</h4><p>Devuelve una razón concreta para reunirse y ofrece dos bloques horarios. Nunca pregunta “¿te gustaría agendar?”.</p></div>
+        <div class="card"><h4>Turno 3 — Cierre + preparación</h4><p>Confirma, deja constancia del canal y pide una micro-tarea que sube la asistencia (traer la póliza).</p></div>
+      </div>
+      <p>Los recordatorios de no-respuesta y el recordatorio previo a la reunión <strong>no consumen turnos</strong>: son una cadena aparte, descrita más abajo.</p>
+    </div>
+
+    <hr class="rule">
+
+    <div class="stack col">
+      <h3>La pregunta de calificación va en el turno 1, no en el 2</h3>
+      <p>El input del cliente —que lo ideal es que el lead ya tenga el producto con otra compañía— no es un filtro que se aplica al final: es el <strong>eje de la conversación</strong>. Quien ya tiene póliza entiende el vocabulario, ya superó la objeción “no lo necesito” y su decisión es comparar, no descubrir. Por eso las tres propuestas preguntan por la póliza vigente en el primer turno y adaptan todo lo demás a la respuesta.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Respuesta del lead</th><th>Etiqueta</th><th>Qué hace Antonia</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Tiene póliza vigente hace 2+ años</th><td><span class="pill a">A — Prioritario</span></td><td>Ruta completa. Ofrece los mejores bloques horarios de la agenda.</td></tr>
+            <tr><th scope="row">Tiene póliza tomada hace poco</th><td><span class="pill a">B — Bueno</span></td><td>Ruta completa, ángulo de “segunda opinión sobre algo reciente”.</td></tr>
+            <tr><th scope="row">Tuvo y la canceló</th><td><span class="pill b">B — Bueno</span></td><td>Ruta completa, ángulo de “por qué se cayó y qué haríamos distinto”.</td></tr>
+            <tr><th scope="row">Nunca ha tenido</th><td><span class="pill b">C — Secundario</span></td><td>Agenda igual, pero en bloques de menor demanda y con expectativa más educativa.</td></tr>
+            <tr><th scope="row">Curioso, no quiere reunión</th><td><span class="pill c">D — Nutrir</span></td><td>Cierra amable, deja la puerta abierta y lo manda a lista de contenido.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <span class="eyebrow">Decisión pendiente</span>
+        <p>Recomiendo <strong>no descartar</strong> al lead sin póliza. Ya pagaste el clic, y en seguros de vida el que “nunca ha tenido” suele estar en un evento gatillante (hijo, crédito hipotecario, socio nuevo). Filtrarlo con dureza sube la calidad promedio pero baja el volumen de reuniones — si el objetivo del piloto es demostrar retorno, prioriza volumen calificado.</p>
+      </div>
+    </div>
+
+    <hr class="rule">
+
+    <div class="stack col">
+      <h3>Restricciones técnicas de WhatsApp que condicionan el copy</h3>
+      <ul class="tight">
+        <li><strong>Si el lead llega por Click-to-WhatsApp:</strong> él escribe primero, se abre la ventana de 24 horas y Antonia puede responder con texto libre. Es el escenario ideal y el que asumen los guiones tal como están escritos.</li>
+        <li><strong>Si el lead llega por formulario de Lead Ads:</strong> Antonia inicia, y el primer mensaje <em>debe</em> ser una plantilla aprobada por Meta. Cada propuesta incluye su versión-plantilla del turno 1, redactada para pasar aprobación (sin promesas, sin urgencia falsa, con variables acotadas).</li>
+        <li><strong>Velocidad:</strong> el primer mensaje debe salir en menos de 60 segundos desde que entra el lead. Es la variable que más mueve la tasa de respuesta, por sobre cualquier elección de copy.</li>
+        <li><strong>Horario:</strong> si el lead entra entre 22:00 y 08:00, Antonia responde igual (es un bot y se espera inmediatez), pero los bloques horarios que ofrece son siempre del día hábil siguiente.</li>
+        <li><strong>Formato:</strong> máximo ~320 caracteres por burbuja, máximo dos emojis por turno, nada de mayúsculas sostenidas ni signos de exclamación múltiples. Se lee en un celular, con una mano, entre otras cosas.</li>
+      </ul>
+    </div>
+
+    <hr class="rule">
+
+    <div class="stack col">
+      <h3>Cadena de no-respuesta (fuera de los 3 turnos)</h3>
+      <p>Si el lead no contesta, Antonia no repite ni insiste con el mismo mensaje. Reencuadra:</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Momento</th><th>Mensaje</th><th>Intención</th></tr></thead>
+          <tbody>
+            <tr><td class="num">+3 horas</td><td>“{{nombre}}, te dejo la pregunta por si se te perdió entre los mensajes: ¿hoy ya tienes una póliza vigente?”</td><td>Recupera al distraído sin culpa.</td></tr>
+            <tr><td class="num">+24 horas</td><td>Plantilla aprobada: recordatorio breve + los dos bloques horarios concretos.</td><td>Reabre ventana y baja la fricción a un “sí”.</td></tr>
+            <tr><td class="num">+4 días</td><td>“Entiendo que no sea el momento. Te dejo agendada la conversación para más adelante y no te escribo más por acá. Si algo cambia, me escribes cuando quieras.”</td><td>Cierre con dignidad. Genera un porcentaje real de respuestas tardías.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Tres intentos y se detiene. Un cuarto mensaje no agrega reuniones y sí agrega reportes de spam, que degradan la calidad del número de WhatsApp para todos los leads siguientes.</p>
+    </div>
+
+    <hr class="rule">
+
+    <div class="stack col">
+      <h3>Límites no negociables</h3>
+      <div class="callout warn">
+        <span class="eyebrow">Guardarraíles</span>
+        <ul class="tight">
+          <li>Antonia se identifica como asistente desde el primer mensaje. Nunca afirma ser {{asesora}} ni una persona.</li>
+          <li>No cotiza, no menciona primas, no compara compañías por nombre ni afirma que el lead “está pagando de más”. Eso lo dice la asesora con la póliza a la vista.</li>
+          <li>No promete rentabilidades, retornos ni ahorros cuantificados. En productos con componente de ahorro o APV esto es terreno regulado.</li>
+          <li>No pide RUT, datos de salud, ni información de tarjetas por WhatsApp.</li>
+          <li>Escala a la asesora de inmediato si el lead: menciona un siniestro en curso, pide precio específico, se muestra molesto, o pide hablar con una persona.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ PROPUESTA A ============ -->
+<section id="p-a" class="prop" data-s="a">
+  <div class="prop-head">
+    <span class="prop-tag">Propuesta A</span>
+    <h2>La segunda opinión</h2>
+    <p class="lede col">Antonia no ofrece un seguro: ofrece una revisión experta de la póliza que el lead ya tiene. La conversación entera se apoya en algo que el cliente ya compró y que probablemente no ha vuelto a mirar desde que lo firmó.</p>
+    <dl class="prop-meta">
+      <div><dt>Palanca</dt><dd>Aversión a la pérdida + autoridad. No es “compra”, es “no pierdas lo que ya pagaste”.</dd></div>
+      <div><dt>Tono</dt><dd>Consultivo, sobrio, cero venta.</dd></div>
+      <div><dt>Mejor para</dt><dd>Leads que ya tienen producto. Ticket alto, ciclo de decisión largo.</dd></div>
+      <div><dt>Riesgo</dt><dd>Suena técnica; puede perder al lead que todavía no sabe qué tiene contratado.</dd></div>
+    </dl>
+  </div>
+
+  <div class="turn">
+    <div class="turn-label"><span class="turn-num">Turno 1</span><h3>Enganche por utilidad y calificación en una sola pregunta</h3></div>
+    <div class="chat">
+      <div class="msg out">Hola {{nombre}} 👋 Soy Antonia, asistente de {{asesora}}, asesora independiente en seguros de vida.<span class="t">10:41</span></div>
+      <div class="msg out">Vi que dejaste tus datos por lo de {{producto}}. Antes de hacerte perder tiempo con información genérica, una sola pregunta:
+
+¿Hoy ya tienes una póliza vigente, o partirías de cero?<span class="t">10:41</span></div>
+      <div class="msg in">Sí, tengo una hace como 6 años con {{compañía}}<span class="t">10:44</span></div>
+    </div>
+    <div class="why">
+      <div class="why-block">
+        <h4>Por qué funciona</h4>
+        <p>“Antes de hacerte perder tiempo” invierte la lógica: el que respeta el tiempo del otro es Antonia, no al revés. Y una sola pregunta cerrada, sin lista de opciones, tiene la barrera de respuesta más baja posible en WhatsApp.</p>
+      </div>
+      <div class="why-block">
+        <h4>Ramas de respuesta</h4>
+        <div class="branches">
+          <div class="branch"><b>YA TIENE</b><span>Entra a la ruta principal del turno 2, tal cual está escrita.</span></div>
+          <div class="branch"><b>DE CERO</b><span>Turno 2 reemplaza el diagnóstico por: “Entonces la conversación es distinta: partir bien evita justamente los problemas que vemos en pólizas mal armadas.”</span></div>
+          <div class="branch"><b>CANCELÓ</b><span>“Eso pasa harto, y casi siempre por la misma razón. Vale la pena revisar por qué se cayó antes de tomar otra.”</span></div>
+          <div class="branch"><b>NO SÉ</b><span>Se trata como “ya tiene”. El no saber qué tienes contratado <em>es</em> el argumento para reunirse.</span></div>
+        </div>
+      </div>
+      <div class="why-block">
+        <h4>Versión plantilla (Lead Ads)</h4>
+        <p class="mono">Hola {{1}}, soy Antonia, asistente de {{2}}, asesora en seguros. Recibimos tu solicitud de información sobre {{3}}. Para orientarte mejor: ¿tienes actualmente una póliza vigente?</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="turn-label"><span class="turn-num">Turno 2</span><h3>Diagnóstico creíble y dos horarios concretos</h3></div>
+    <div class="chat">
+      <div class="msg out">Perfecto, entonces esto te sirve.
+
+De las pólizas que {{asesora}} revisa, la mayoría tiene al menos una de estas tres cosas: coberturas que ya no calzan con la etapa de vida del titular, primas que subieron sin que nadie avisara, o exclusiones que recién aparecen cuando hay que cobrar.<span class="t">10:45</span></div>
+      <div class="msg out">Ella hace una revisión de 20 minutos por videollamada, sobre tu propia póliza: qué está bien, qué convendría ajustar y qué no vale la pena tocar. Sin costo y sin que tengas que cambiarte de nada.
+
+¿Te acomoda el {{día1}} a las 11:00 o prefieres {{día2}} a las 18:30?<span class="t">10:45</span></div>
+      <div class="msg in">El jueves a las 18:30 me sirve<span class="t">10:52</span></div>
+    </div>
+    <div class="why">
+      <div class="why-block">
+        <h4>Por qué funciona</h4>
+        <p>Las tres fallas son específicas y verificables — el lead reconoce al menos una y se genera una duda concreta que solo se resuelve mirando su documento. “Qué no vale la pena tocar” es la frase clave: un asesor dispuesto a decirte que no cambies nada es un asesor creíble.</p>
+      </div>
+      <div class="why-block">
+        <h4>Mecánica de cierre</h4>
+        <ul class="tight">
+          <li>Duración explícita (20 min) y formato explícito (videollamada). La ambigüedad es lo que hace que la gente postergue.</li>
+          <li>“Sin compromiso de cambiarte” desactiva la objeción real: el miedo a quedar atrapado en una venta.</li>
+          <li>Elección entre dos horas, nunca “¿te gustaría agendar?”. La pregunta abierta invita al “lo pienso”.</li>
+          <li>Los dos bloques deben ser reales y de días distintos, uno en horario laboral y otro después de las 18:00.</li>
+        </ul>
+      </div>
+      <div class="why-block">
+        <h4>Si responde una objeción</h4>
+        <div class="branches">
+          <div class="branch"><b>“ESTOY OK”</b><span>“Puede ser, y si es así {{asesora}} te lo va a decir en 10 minutos. Justamente por eso la revisión es gratis: para que sepas si estás bien, no para venderte.”</span></div>
+          <div class="branch"><b>“CUÁNTO SALE”</b><span>“La revisión no tiene costo. Y sobre precios de pólizas, prefiero no tirarte cifras al aire: dependen de tu edad y cobertura. Eso te lo dice ella con números reales.”</span></div>
+          <div class="branch"><b>“MÁNDAME INFO”</b><span>“Te la mando, pero te va a servir poco: lo que importa está en tu póliza, no en un folleto. Son 20 minutos y sales sabiendo exactamente dónde estás parado.”</span></div>
+          <div class="branch"><b>SIN TIEMPO</b><span>“Te entiendo. ¿Te sirve más temprano, tipo 08:30, antes de que se te llene el día?”</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="turn-label"><span class="turn-num">Turno 3</span><h3>Confirmación y la micro-tarea que sube la asistencia</h3></div>
+    <div class="chat">
+      <div class="msg out">Listo {{nombre}}, quedaste agendado el {{fecha}} a las 18:30 📅 Te llega la invitación al correo y te escribo por acá una hora antes.
+
+Un dato: si puedes tener a mano el PDF de tu póliza, {{asesora}} te dice en los primeros 5 minutos si estás bien cubierto. Si no lo encuentras, igual seguimos.<span class="t">10:53</span></div>
+    </div>
+    <div class="why">
+      <div class="why-block">
+        <h4>Por qué funciona</h4>
+        <p>Pedir que busque su póliza convierte un compromiso pasivo en uno activo: quien invierte dos minutos en buscar un documento asiste mucho más que quien solo dijo “ya”. Y “si no lo encuentras, igual seguimos” impide que la tarea se transforme en excusa para no llegar.</p>
+      </div>
+      <div class="why-block">
+        <h4>Qué pasa después del turno 3</h4>
+        <ul class="tight">
+          <li>Recordatorio 24 h antes (plantilla) y 1 h antes.</li>
+          <li>Si el lead no responde el recordatorio de 1 h, Antonia no cancela nada. La reunión sigue en pie.</li>
+          <li>Si avisa que no puede, Antonia reagenda una sola vez con dos bloques nuevos. Un segundo reagendamiento pasa a la asesora.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROPUESTA B ============ -->
+<section id="p-b" class="prop" data-s="b">
+  <div class="prop-head">
+    <span class="prop-tag">Propuesta B</span>
+    <h2>El chequeo express</h2>
+    <p class="lede col">Antonia convierte la conversación en un mini-diagnóstico de dos preguntas de un toque. El lead responde con una letra, recibe un veredicto personalizado, y la reunión aparece como la consecuencia natural del resultado — no como una oferta.</p>
+    <dl class="prop-meta">
+      <div><dt>Palanca</dt><dd>Compromiso progresivo y bucle abierto. Quien responde una pregunta quiere saber el resultado.</dd></div>
+      <div><dt>Tono</dt><dd>Cercano, ágil, casi lúdico.</dd></div>
+      <div><dt>Mejor para</dt><dd>Volumen alto, leads tibios, públicos más jóvenes o de menor ticket.</dd></div>
+      <div><dt>Riesgo</dt><dd>Puede leerse como test de revista si el veredicto no es sustancioso. El turno 2 es el que hace o rompe este guion.</dd></div>
+    </dl>
+  </div>
+
+  <div class="turn">
+    <div class="turn-label"><span class="turn-num">Turno 1</span><h3>Abrir el bucle con dos preguntas de un toque</h3></div>
+    <div class="chat">
+      <div class="msg out">Hola {{nombre}} 👋 Soy Antonia, asistente de {{asesora}}.
+
+Te hago un chequeo express de 2 preguntas y te digo si vale la pena que revisemos tu seguro o si estás bien como estás. Te toma 30 segundos.<span class="t">19:12</span></div>
+      <div class="msg out">1️⃣ ¿Tienes seguro de vida hoy?
+A) Sí, hace varios años
+B) Sí, lo tomé hace poco
+C) Lo tuve y lo di de baja
+D) No, lo estoy evaluando
+
+2️⃣ ¿Sabes cuánto recibiría exactamente tu familia si mañana no estuvieras?
+Sí / Más o menos / Ni idea
+
+Respóndeme con las dos, ej: “A / Ni idea”<span class="t">19:12</span></div>
+      <div class="msg in">A / más o menos<span class="t">19:14</span></div>
+    </div>
+    <div class="why">
+      <div class="why-block">
+        <h4>Por qué funciona</h4>
+        <p>La promesa incluye la posibilidad de que la respuesta sea “estás bien” — eso es lo que hace que el chequeo se sienta imparcial y no un embudo. La segunda pregunta es la importante: casi nadie sabe el monto exacto, y esa incomodidad es el motor de todo el resto de la conversación.</p>
+        <p>El ejemplo de formato (“ej: A / Ni idea”) es lo que evita que el lead conteste solo una y se pierda un turno.</p>
+      </div>
+      <div class="why-block">
+        <h4>Ramas de respuesta</h4>
+        <div class="branches">
+          <div class="branch"><b>A o B</b><span>Prioritario. El veredicto del turno 2 se centra en desactualización de cobertura.</span></div>
+          <div class="branch"><b>C</b><span>Veredicto centrado en por qué se cayó la póliza anterior.</span></div>
+          <div class="branch"><b>D</b><span>Veredicto centrado en costo de entrar más tarde. Se agenda igual, en bloque secundario.</span></div>
+          <div class="branch"><b>SOLO 1</b><span>Antonia repregunta la faltante en una línea. Esto no consume un turno completo: es la misma interacción continuada.</span></div>
+        </div>
+      </div>
+      <div class="why-block">
+        <h4>Versión plantilla (Lead Ads)</h4>
+        <p class="mono">Hola {{1}}, soy Antonia, asistente de {{2}}. Recibimos tu consulta sobre seguros de vida. ¿Te parece si te hago 2 preguntas rápidas para orientarte mejor? Responde SÍ y partimos.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="turn-label"><span class="turn-num">Turno 2</span><h3>Veredicto específico y agenda como consecuencia</h3></div>
+    <div class="chat">
+      <div class="msg out">Gracias {{nombre}}. Te doy el resultado derecho:
+
+Una póliza de varios años + no tener claro el monto es la combinación más común que vemos. Casi siempre significa que la cobertura quedó calculada para la vida que tenías cuando la firmaste, no para la de ahora. Y el detalle es que el monto no se ajusta solo.<span class="t">19:15</span></div>
+      <div class="msg out">{{asesora}} revisa esto en 20 minutos por videollamada y te deja el número claro: cuánto recibiría tu familia hoy y cuánto debería ser. Sin costo, y si está todo bien te lo dice y listo.
+
+¿Te sirve {{día1}} 11:00 o {{día2}} 18:30?<span class="t">19:15</span></div>
+      <div class="msg in">Jueves 18:30<span class="t">19:21</span></div>
+    </div>
+    <div class="why">
+      <div class="why-block">
+        <h4>Por qué funciona</h4>
+        <p>El veredicto tiene que devolverle al lead algo que <em>no sabía</em>, construido con sus dos respuestas. “El monto no se ajusta solo” es información real, breve y ligeramente incómoda: deja una pregunta abierta que solo se responde con un número, y el número está en la reunión.</p>
+        <p>“Si está todo bien te lo dice y listo” es la salida honorable. Sin ella, el chequeo se percibe como trampa.</p>
+      </div>
+      <div class="why-block">
+        <h4>Veredictos por combinación</h4>
+        <div class="branches">
+          <div class="branch"><b>A + NI IDEA</b><span>“Es la combinación más frecuente. Póliza antigua y monto desconocido casi siempre es cobertura desactualizada.”</span></div>
+          <div class="branch"><b>B + SÍ</b><span>“Vas bien encaminado. Lo que revisamos en tu caso son exclusiones y letra chica, que es donde se cae la gente que cree estar cubierta.”</span></div>
+          <div class="branch"><b>C + CUALQUIERA</b><span>“La mayoría da de baja por precio, y casi siempre se podía haber ajustado la cobertura en vez de cancelar todo.”</span></div>
+          <div class="branch"><b>D + CUALQUIERA</b><span>“Estás a tiempo, y eso importa: en este producto la prima se fija según tu edad al contratar y no baja después.”</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="turn-label"><span class="turn-num">Turno 3</span><h3>Confirmar y devolver el chequeo como entregable</h3></div>
+    <div class="chat">
+      <div class="msg out">Agendado {{nombre}}: {{fecha}} a las 18:30 📅 Te llega la invitación al correo y te escribo una hora antes.
+
+Le paso tus dos respuestas a {{asesora}} para que llegue con el análisis medio hecho. Si encuentras el PDF de tu póliza, mejor todavía — con eso el número sale al tiro.<span class="t">19:22</span></div>
+    </div>
+    <div class="why">
+      <div class="why-block">
+        <h4>Por qué funciona</h4>
+        <p>“Le paso tus respuestas para que llegue con el análisis medio hecho” cierra el bucle que abrió el turno 1 y da la sensación de que ya hay trabajo invertido en él. Es el mismo efecto de la tarjeta de fidelidad con dos sellos regalados: el proceso ya empezó, abandonarlo cuesta más.</p>
+      </div>
+      <div class="why-block">
+        <h4>Nota de implementación</h4>
+        <p>Este guion depende de que las respuestas del chequeo lleguen efectivamente al CRM y a la asesora antes de la reunión. Si no llegan y ella parte preguntando de nuevo lo mismo, el efecto se pierde y la reunión arranca en desventaja.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROPUESTA C ============ -->
+<section id="p-c" class="prop" data-s="c">
+  <div class="prop-head">
+    <span class="prop-tag">Propuesta C</span>
+    <h2>Cupo y filtro</h2>
+    <p class="lede col">Antonia no persuade: selecciona. Declara desde el primer mensaje para quién es esta asesoría y para quién no, y deja que el lead se postule. El que califica llega a la reunión habiéndose convencido solo.</p>
+    <dl class="prop-meta">
+      <div><dt>Palanca</dt><dd>Escasez legítima y take-away. La agenda de una asesora independiente es finita, y eso es verdad.</dd></div>
+      <div><dt>Tono</dt><dd>Directo, seguro, ligeramente selectivo.</dd></div>
+      <div><dt>Mejor para</dt><dd>CPL alto, agenda saturada, cuando importa más la calidad que el volumen de reuniones.</dd></div>
+      <div><dt>Riesgo</dt><dd>Quema leads tibios y sin póliza. Y exige que la escasez sea real: cupos inventados que después se contradicen destruyen la confianza y son publicidad engañosa.</dd></div>
+    </dl>
+  </div>
+
+  <div class="turn">
+    <div class="turn-label"><span class="turn-num">Turno 1</span><h3>Declarar el filtro antes de ofrecer nada</h3></div>
+    <div class="chat">
+      <div class="msg out">Hola {{nombre}}, soy Antonia, asistente de {{asesora}} 👋 Te escribo por lo de {{producto}}.
+
+Antes de agendarte te tengo que ser transparente: {{asesora}} atiende personalmente y abre {{n}} revisiones nuevas por semana. Damos prioridad a quienes ya tienen una póliza vigente, porque ahí es donde la revisión hace una diferencia concreta.
+
+¿Es tu caso?<span class="t">15:03</span></div>
+      <div class="msg in">Sí, tengo una con {{compañía}}<span class="t">15:06</span></div>
+    </div>
+    <div class="why">
+      <div class="why-block">
+        <h4>Por qué funciona</h4>
+        <p>Poner una condición antes de ofrecer el beneficio invierte quién está pidiendo qué. El lead pasa de evaluar una oferta a querer calificar para ella. Y la calificación es idéntica a la de las otras dos propuestas — solo que aquí el lead siente que responder “sí” le abre una puerta en vez de exponerlo a una venta.</p>
+      </div>
+      <div class="why-block">
+        <h4>Ramas de respuesta</h4>
+        <div class="branches">
+          <div class="branch"><b>SÍ</b><span>Turno 2 principal. Antonia confirma que califica y abre bloques.</span></div>
+          <div class="branch"><b>NO</b><span>“Te soy honesta: para partir de cero {{asesora}} tiene una conversación más corta, de 15 minutos. Te la ofrezco igual si te interesa, pero en un bloque más adelante en la semana.” — mantiene la coherencia del filtro sin descartar.</span></div>
+          <div class="branch"><b>“POR QUÉ”</b><span>“Porque revisar una póliza existente permite comparar contra algo concreto. Sin eso la conversación es más general.”</span></div>
+          <div class="branch"><b>MOLESTO</b><span>Escala a la asesora. Este guion genera reacción en un porcentaje pequeño de leads y no conviene que Antonia lo maneje sola.</span></div>
+        </div>
+      </div>
+      <div class="why-block">
+        <h4>Versión plantilla (Lead Ads)</h4>
+        <p class="mono">Hola {{1}}, soy Antonia, asistente de {{2}}. Recibimos tu solicitud sobre {{3}}. Ella atiende un número limitado de revisiones por semana y prioriza a quienes ya tienen póliza vigente. ¿Es tu caso?</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="turn-label"><span class="turn-num">Turno 2</span><h3>Confirmar que calificó y mostrar la agenda real</h3></div>
+    <div class="chat">
+      <div class="msg out">Perfecto, entonces entras sin problema.
+
+Te cuento qué es: 20 minutos por videollamada donde {{asesora}} revisa tu póliza actual y te dice qué está bien, qué está desactualizado y qué exclusión te podría pasar la cuenta. Sin costo. Si concluye que estás bien cubierto, te lo dice y ahí termina.<span class="t">15:07</span></div>
+      <div class="msg out">De esta semana me quedan dos bloques: {{día1}} 11:00 y {{día2}} 18:30. ¿Cuál te dejo?<span class="t">15:07</span></div>
+      <div class="msg in">El de las 18:30<span class="t">15:11</span></div>
+    </div>
+    <div class="why">
+      <div class="why-block">
+        <h4>Por qué funciona</h4>
+        <p>“Entonces entras sin problema” confirma que superó un umbral, y esa pequeña victoria es lo que sostiene el compromiso. “¿Cuál te dejo?” asume la reserva; la pregunta ya no es si se reúne, sino cuál de los dos bloques ocupa.</p>
+        <p>“Si concluye que estás bien cubierto, ahí termina” es el contrapeso necesario: sin esa frase, el filtro se lee como técnica de presión.</p>
+      </div>
+      <div class="why-block">
+        <h4>Condición de uso</h4>
+        <p>Los bloques ofrecidos deben salir de la disponibilidad real del calendario de {{asesora}}. Si el lead pide otro horario y Antonia lo concede sin fricción, el marco de escasez se desmorona y el guion queda peor que uno neutro. La respuesta correcta a “¿no tienes otro?” es: “Déjame ver si se libera algo… te confirmo en un rato.”</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="turn-label"><span class="turn-num">Turno 3</span><h3>Cerrar reforzando el valor del cupo</h3></div>
+    <div class="chat">
+      <div class="msg out">Listo, te dejé el {{fecha}} a las 18:30 📅 Invitación al correo y te aviso una hora antes.
+
+Solo te pido algo: si te surge un imprevisto, avísame con tiempo y le doy el bloque a otra persona. Y si llegas con el PDF de tu póliza a mano, aprovechas mucho mejor los 20 minutos.<span class="t">15:12</span></div>
+    </div>
+    <div class="why">
+      <div class="why-block">
+        <h4>Por qué funciona</h4>
+        <p>“Avísame y le doy el bloque a otra persona” es la frase de mayor impacto sobre la tasa de asistencia en todo el documento: convierte el no-shows en un costo social concreto y visible. Hay evidencia consistente de este efecto en agendamiento médico, y aplica igual acá.</p>
+      </div>
+      <div class="why-block">
+        <h4>Qué medir en particular</h4>
+        <ul class="tight">
+          <li>Este guion debería producir <strong>menos</strong> reuniones agendadas que A y B, y <strong>más</strong> asistencia y conversión a póliza. Si no ocurre lo segundo, descártalo: solo estarías perdiendo volumen.</li>
+          <li>Vigila la tasa de bloqueos y de leads que no responden al turno 1. Es el guion con mayor riesgo de fricción inicial.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COMPARACIÓN ============ -->
+<section id="comparar">
+  <div class="sec-head col">
+    <span class="eyebrow">Decisión</span>
+    <h2>Cuál usar y cuándo</h2>
+    <p class="lede">Las tres cumplen la restricción de tres turnos y las tres califican por póliza vigente. Difieren en qué sacrifican.</p>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th></th><th><span class="pill a">A · Segunda opinión</span></th><th><span class="pill b">B · Chequeo express</span></th><th><span class="pill c">C · Cupo y filtro</span></th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Tasa de respuesta al turno 1</th><td>Media-alta</td><td>Alta</td><td>Media</td></tr>
+        <tr><th scope="row">Reuniones agendadas</th><td>Media-alta</td><td>Alta</td><td>Baja-media</td></tr>
+        <tr><th scope="row">Asistencia a la reunión</th><td>Alta</td><td>Media</td><td>Muy alta</td></tr>
+        <tr><th scope="row">Calidad del lead que llega</th><td>Alta</td><td>Media</td><td>Muy alta</td></tr>
+        <tr><th scope="row">Sirve con lead sin póliza</th><td>Sí, con ajuste</td><td>Sí, nativo</td><td>Con fricción</td></tr>
+        <tr><th scope="row">Complejidad de implementación</th><td>Baja</td><td>Media — requiere lógica de veredictos</td><td>Baja, pero exige agenda real</td></tr>
+        <tr><th scope="row">Riesgo de marca</th><td>Mínimo</td><td>Bajo</td><td>Moderado</td></tr>
+        <tr><th scope="row">Elígela si…</th><td>Quieres el equilibrio más seguro y el tono más alineado con asesoría profesional.</td><td>Tienes volumen y quieres maximizar conversaciones iniciadas.</td><td>La agenda está saturada y el cuello de botella es el tiempo de la asesora, no los leads.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="col" style="margin-top:1.6rem;">
+    <div class="callout">
+      <span class="eyebrow">Recomendación</span>
+      <p>Parte con <strong>A</strong> como control. Es la que mejor calza con el input del cliente —lead con producto vigente— y la que menos supuestos hace sobre el comportamiento del público. B y C entran como retadoras una vez que A tenga una línea base medida.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TEST ============ -->
+<section id="test">
+  <div class="sec-head col">
+    <span class="eyebrow">Medición</span>
+    <h2>Cómo probarlas sin engañarse</h2>
+  </div>
+  <div class="stack col">
+    <div class="stack">
+      <h3>Las cuatro métricas que importan, en orden</h3>
+      <ol class="tight">
+        <li><strong>Tasa de respuesta al turno 1</strong> — mide el enganche. Si esta cae, el problema es el primer mensaje, no el guion completo.</li>
+        <li><strong>Tasa de agendamiento sobre leads que respondieron</strong> — mide el guion propiamente tal.</li>
+        <li><strong>Tasa de asistencia</strong> — mide la calidad del compromiso. Un guion que agenda mucho y trae poco no sirve.</li>
+        <li><strong>Costo por reunión efectiva</strong> — la única métrica que se compara contra el presupuesto de Meta. Es la que decide.</li>
+      </ol>
+      <p>Reunión efectiva, no reunión agendada. Es fácil optimizar hacia el número que se ve bien en el reporte y no hacia el que paga las cuentas.</p>
+    </div>
+
+    <hr class="rule">
+
+    <div class="stack">
+      <h3>Diseño de la prueba</h3>
+      <ul class="tight">
+        <li>Asignación aleatoria por lead al llegar, no por día ni por campaña. Repartir por día mezcla el efecto del guion con el del día de la semana.</li>
+        <li>Un solo guion completo por brazo. No mezcles el turno 1 de B con el turno 2 de A hasta tener resultados limpios.</li>
+        <li>Mismo anuncio, mismo público, mismo horario de atención en los tres brazos.</li>
+      </ul>
+      <div class="callout warn">
+        <span class="eyebrow">Sobre significancia</span>
+        <p>Con menos de ~100 leads por brazo no vas a poder distinguir estadísticamente A de B: las diferencias realistas entre guiones son de unos pocos puntos porcentuales y el ruido los tapa. Si el volumen de la campaña es menor, prueba <strong>de a dos guiones</strong> y lee tendencias, no veredictos. Declarar ganador con 30 leads es la forma más común de fijar el guion equivocado durante seis meses.</p>
+      </div>
+    </div>
+
+    <hr class="rule">
+
+    <div class="stack">
+      <h3>Qué revisar manualmente cada semana</h3>
+      <p>Aparte de los números: lee 15 conversaciones completas, incluyendo cinco que no agendaron. Los guiones se rompen en lugares que ninguna métrica muestra — una pregunta que el lead entiende distinto, una respuesta que Antonia no tenía prevista, un lead que dijo algo relevante y el bot siguió con el libreto.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONFIG ============ -->
+<section id="config">
+  <div class="sec-head col">
+    <span class="eyebrow">Implementación</span>
+    <h2>Configuración del agente</h2>
+    <p class="lede">Independiente del guion elegido, esto es lo que debe quedar escrito en el prompt de sistema de Antonia.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><h4>Identidad</h4><p>Asistente de {{asesora}}, asesora independiente en seguros. Se identifica como asistente. Nunca simula ser humana ni la asesora.</p></div>
+    <div class="card"><h4>Objetivo único</h4><p>Agendar una reunión de 20 minutos. Todo lo demás —informar, cotizar, explicar productos— está fuera de alcance.</p></div>
+    <div class="card"><h4>Registro</h4><p>Español de Chile, tuteo, cercano y profesional. Sin modismos forzados, sin “estimado/a”, sin lenguaje de call center.</p></div>
+    <div class="card"><h4>Extensión</h4><p>Máximo dos burbujas por turno, ~320 caracteres cada una. Máximo dos emojis por turno. Nunca mayúsculas sostenidas.</p></div>
+    <div class="card"><h4>Techo de turnos</h4><p>Tres turnos hasta proponer agenda. Si al tercero no hay hora tomada, cierra amable y marca el lead para nutrición.</p></div>
+    <div class="card"><h4>Escalamiento</h4><p>Pasa a la asesora si: hay un siniestro en curso, piden precio específico, hay molestia, o piden hablar con una persona.</p></div>
+    <div class="card"><h4>Datos que captura</h4><p>Nombre, tiene póliza (sí/no/canceló), compañía actual si la menciona, horario elegido, correo. Nada más.</p></div>
+    <div class="card"><h4>Fuera de guion</h4><p>Si el lead pregunta algo no previsto, responde en una línea honesta y vuelve a la pregunta de agenda. No improvisa contenido técnico de seguros.</p></div>
+  </div>
+
+  <div class="col stack" style="margin-top:2rem;">
+    <h3>Variables a definir antes de salir a producción</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Variable</th><th>Qué es</th><th>Quién la define</th></tr></thead>
+        <tbody>
+          <tr><td><code>{{asesora}}</code></td><td>Nombre de la asesora, como quiere aparecer ante el lead.</td><td>Clienta</td></tr>
+          <tr><td><code>{{producto}}</code></td><td>El producto exacto del anuncio. Los guiones están escritos asumiendo seguro de vida; si la campaña es de salud complementario, APV o seguro con ahorro, cambian los ejemplos del turno 2.</td><td>Clienta + DomoIA</td></tr>
+          <tr><td><code>{{día1}} / {{día2}}</code></td><td>Bloques reales tomados del calendario. Uno en horario laboral, otro después de las 18:00.</td><td>Integración de agenda</td></tr>
+          <tr><td><code>{{n}}</code></td><td>Solo propuesta C: número real de revisiones semanales disponibles.</td><td>Clienta</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <span class="eyebrow">Supuesto declarado</span>
+      <p>Escribí los tres guiones para <strong>seguro de vida</strong>, que es el producto donde el ángulo de “ya tienes una póliza y no la has revisado” funciona mejor y el que más se pauta en Meta por asesores independientes en Chile. Si la campaña apunta a otro producto, la estructura de los tres turnos se mantiene íntegra; lo que hay que reescribir son los ejemplos concretos del turno 2 —las tres fallas típicas en A, los veredictos en B, el argumento de prioridad en C.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>DomoIA · Estrategia conversacional para agente de WhatsApp</p>
+  <p>Documento de trabajo. Los guiones requieren validación de cumplimiento con la asesora antes de producción.</p>
+</footer>
+
+</div>
